@@ -1,1 +1,1761 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>EdgePulse OS — Containerized AI-Edge Gateway</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
 
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            obsidian: '#050811',
+            panel: 'rgba(13, 20, 36, 0.72)',
+            neonCyan: '#00F5D4',
+            neonBlue: '#38BDF8',
+            neonAmber: '#F59E0B',
+            neonCrimson: '#FF2A5F',
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    :root {
+      --bg-obsidian: #050811;
+      --glass-bg: rgba(13, 20, 36, 0.72);
+      --glass-border: rgba(56, 189, 248, 0.18);
+      --neon-cyan: #00F5D4;
+      --neon-amber: #F59E0B;
+      --neon-crimson: #FF2A5F;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      background-color: var(--bg-obsidian);
+      color: #E2E8F0;
+      font-family: 'Inter', sans-serif;
+      overflow-x: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Ambient HTML5 Canvas Backdrop */
+    #ambientCanvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 0;
+      pointer-events: none;
+    }
+
+    /* Cyber-Obsidian Glassmorphic Card */
+    .cyber-glass {
+      background: var(--glass-bg);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid var(--glass-border);
+      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+      transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1),
+                  border-color 0.35s ease,
+                  box-shadow 0.35s ease;
+    }
+
+    .cyber-glass:hover {
+      border-color: rgba(0, 245, 212, 0.36);
+      box-shadow: 0 12px 40px rgba(0, 0, 0, 0.68), 0 0 22px rgba(0, 245, 212, 0.08);
+    }
+
+    /* Animated Rotating Border Glow on Core Docker Node */
+    @property --border-angle {
+      syntax: '<angle>';
+      inherits: true;
+      initial-value: 0turn;
+    }
+
+    @keyframes spinBorder {
+      to { --border-angle: 1turn; }
+    }
+
+    .docker-core-glow {
+      position: relative;
+      background: linear-gradient(145deg, rgba(11, 22, 42, 0.92), rgba(6, 12, 24, 0.96)) padding-box,
+                  conic-gradient(from var(--border-angle), #00F5D4, #0284C7, #6366F1, #00F5D4) border-box;
+      border: 1.5px solid transparent;
+      animation: spinBorder 6s linear infinite;
+      box-shadow: 0 0 35px rgba(0, 245, 212, 0.16);
+    }
+
+    /* Alert Shockwave Overlay */
+    @keyframes shockwavePulse {
+      0% {
+        box-shadow: inset 0 0 0 0 rgba(255, 42, 95, 0.55), 0 0 0 0 rgba(255, 42, 95, 0.45);
+      }
+      50% {
+        box-shadow: inset 0 0 45px 8px rgba(255, 42, 95, 0.32), 0 0 35px 6px rgba(255, 42, 95, 0.25);
+      }
+      100% {
+        box-shadow: inset 0 0 0 0 rgba(255, 42, 95, 0), 0 0 0 0 rgba(255, 42, 95, 0);
+      }
+    }
+
+    .shockwave-active {
+      animation: shockwavePulse 0.95s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    /* Heartbeat Pulse Ring */
+    @keyframes beaconRing {
+      0% { transform: scale(0.85); opacity: 0.9; }
+      75% { transform: scale(2.1); opacity: 0; }
+      100% { transform: scale(2.1); opacity: 0; }
+    }
+
+    .beacon-ring::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      border-radius: 9999px;
+      background: currentColor;
+      animation: beaconRing 1.7s cubic-bezier(0.215, 0.61, 0.355, 1) infinite;
+    }
+
+    /* Slide-in Telemetry Row */
+    @keyframes slideInRow {
+      0% {
+        opacity: 0;
+        transform: translateY(-10px) scale(0.985);
+      }
+      100% {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
+    }
+
+    .row-enter {
+      animation: slideInRow 0.38s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    /* SVG Dash Flow */
+    @keyframes dashStream {
+      to { stroke-dashoffset: -28; }
+    }
+
+    .svg-stream-line {
+      stroke-dasharray: 5 9;
+      animation: dashStream 1.1s linear infinite;
+    }
+
+    .svg-stream-paused {
+      stroke-dasharray: 5 9;
+      opacity: 0.35;
+    }
+
+    /* Slow Spin for Docker Core Ring */
+    @keyframes slowRotate {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+    .spin-slow {
+      animation: slowRotate 14s linear infinite;
+    }
+    .spin-slow-paused {
+      animation: slowRotate 14s linear infinite;
+      animation-play-state: paused;
+    }
+
+    /* Custom Neon Range Slider */
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      background: rgba(30, 41, 59, 0.9);
+      height: 6px;
+      border-radius: 999px;
+      border: 1px solid rgba(56, 189, 248, 0.25);
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: #FF2A5F;
+      border: 2px solid #FFFFFF;
+      box-shadow: 0 0 12px rgba(255, 42, 95, 0.85);
+      cursor: pointer;
+      transition: transform 0.15s ease;
+    }
+    input[type="range"]::-webkit-slider-thumb:hover {
+      transform: scale(1.18);
+    }
+
+    /* Custom Scrollbar */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: rgba(5, 8, 17, 0.6);
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(56, 189, 248, 0.28);
+      border-radius: 999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: rgba(0, 245, 212, 0.55);
+    }
+  </style>
+</head>
+<body id="appBody" class="min-h-screen flex flex-col relative selection:bg-teal-400 selection:text-slate-950">
+
+  <!-- Ambient Particle Constellation Canvas -->
+  <canvas id="ambientCanvas"></canvas>
+
+  <!-- Floating Toast Container -->
+  <div id="toastStack" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2.5 pointer-events-none max-w-sm w-full px-4 sm:px-0"></div>
+
+  <!-- TOP COMMAND HEADER -->
+  <header class="sticky top-0 z-40 border-b border-sky-500/20 bg-[#050811]/85 backdrop-blur-xl">
+    <div class="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 py-3">
+      <div class="flex flex-col xl:flex-row xl:items-center xl:justify-between gap-3">
+
+        <!-- Brand & Container Heartbeat -->
+        <div class="flex items-center justify-between">
+          <div class="flex items-center gap-3.5">
+            <div class="relative w-11 h-11 rounded-xl bg-gradient-to-br from-teal-400/20 via-sky-500/20 to-indigo-500/20 border border-teal-400/40 flex items-center justify-center shadow-[0_0_20px_rgba(0,245,212,0.2)]">
+              <!-- Animated Docker Container Cube SVG -->
+              <svg class="w-6 h-6 text-[#00F5D4]" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M21 16V8a2 2 0 00-1-1.73l-7-4a2 2 0 00-2 0l-7 4A2 2 0 003 8v8a2 2 0 001 1.73l7 4a2 2 0 002 0l7-4A2 2 0 0021 16z" />
+                <polyline points="3.27 6.96 12 12.01 20.73 6.96" />
+                <line x1="12" y1="22.08" x2="12" y2="12" />
+              </svg>
+              <span class="absolute -top-1 -right-1 flex h-3 w-3 text-[#00F5D4] beacon-ring">
+                <span class="relative inline-flex rounded-full h-3 w-3 bg-[#00F5D4]"></span>
+              </span>
+            </div>
+
+            <div>
+              <div class="flex flex-wrap items-center gap-2">
+                <h1 class="text-base sm:text-lg font-extrabold tracking-tight text-white">
+                  EdgePulse <span class="text-[#00F5D4]">OS</span>
+                </h1>
+                <span class="px-2 py-0.5 text-[10px] font-mono font-bold tracking-wider uppercase rounded bg-teal-400/10 text-[#00F5D4] border border-teal-400/30">
+                  edge-gateway:5000
+                </span>
+                <span class="hidden sm:inline-block px-2 py-0.5 text-[10px] font-mono rounded bg-sky-500/10 text-sky-300 border border-sky-400/25">
+                  python:3.11-slim
+                </span>
+              </div>
+              <p class="text-xs text-slate-400">Containerized AI-Edge IoT Gateway &amp; Real-Time Telemetry Pipeline</p>
+            </div>
+          </div>
+
+          <!-- Mobile Audio Button -->
+          <button onclick="toggleAudio()" class="xl:hidden p-2 rounded-lg cyber-glass text-slate-300 hover:text-[#00F5D4]">
+            <svg id="mobAudioOff" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15zM17 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2"/></svg>
+            <svg id="mobAudioOn" class="w-4 h-4 hidden text-amber-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z"/></svg>
+          </button>
+        </div>
+
+        <!-- Container Telemetry & Mode Switchers -->
+        <div class="flex flex-wrap items-center gap-2.5 sm:gap-3">
+          <!-- Container CPU & RAM Animated Bars -->
+          <div class="flex items-center gap-3 px-3 py-1.5 rounded-xl bg-slate-900/80 border border-slate-700/70 font-mono text-xs">
+            <div class="flex items-center gap-2">
+              <span class="text-slate-400 text-[11px]">CPU</span>
+              <div class="w-14 h-1.5 bg-slate-800 rounded-full overflow-hidden">
+                <div id="cpuBar" class="h-full bg-[#00F5D4] transition-all duration-500" style="width: 18%"></div>
+              </div>
+              <span id="cpuVal" class="text-[#00F5D4] font-bold text-[11px]">3.4%</span>
+            </div>
+            <span class="text-slate-700">|</span>
+            <div class="flex items-center gap-2">
+              <span class="text-slate-400 text-[11px]">RAM</span>
+              <div class="w-14 h-1.5 bg-slate-800 rounded-full overflow-hidden">
+                <div id="ramBar" class="h-full bg-sky-400 transition-all duration-500" style="width: 48%"></div>
+              </div>
+              <span id="ramVal" class="text-sky-300 font-bold text-[11px]">62.4MB</span>
+            </div>
+            <span class="hidden sm:inline text-slate-700">|</span>
+            <div class="hidden sm:flex items-center gap-1.5">
+              <span class="text-slate-400 text-[11px]">UP</span>
+              <span id="uptimeTicker" class="text-white font-semibold text-[11px]">00m 00s</span>
+            </div>
+          </div>
+
+          <!-- Offline-First vs Hybrid Cloud Sync Animated Switch -->
+          <button id="syncModeBtn" onclick="toggleSyncMode()" class="group relative flex items-center gap-2.5 px-3.5 py-1.5 rounded-xl text-xs font-semibold border transition-all duration-300 bg-teal-500/15 border-teal-400/40 text-[#00F5D4] shadow-[0_0_16px_rgba(0,245,212,0.14)]">
+            <span id="syncDot" class="w-2 h-2 rounded-full bg-[#00F5D4] animate-pulse"></span>
+            <span id="syncLabel">Offline-First Autonomous</span>
+            <span id="syncSavedBadge" class="px-1.5 py-0.5 rounded bg-slate-950/70 font-mono text-[10px] text-teal-300 border border-teal-500/30">
+              100% WAN Saved
+            </span>
+          </button>
+
+          <!-- Desktop Audio Alert Chime Toggle -->
+          <button onclick="toggleAudio()" title="Toggle Anomaly Audio Chime" class="hidden xl:flex items-center justify-center p-2 rounded-xl bg-slate-900/80 border border-slate-700/70 hover:border-teal-400/40 text-slate-300 transition">
+            <svg id="deskAudioOff" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15zM17 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2"/></svg>
+            <svg id="deskAudioOn" class="w-4 h-4 hidden text-amber-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z"/></svg>
+          </button>
+        </div>
+
+      </div>
+    </div>
+  </header>
+
+  <!-- MAIN WORKSPACE -->
+  <main class="relative z-10 flex-1 max-w-[1440px] w-full mx-auto px-4 sm:px-6 lg:px-8 py-5 space-y-5">
+
+    <!-- 1. INTERACTIVE ANIMATED 3-LAYER PIPELINE ARCHITECTURE -->
+    <section class="cyber-glass rounded-2xl p-4 sm:p-5 relative overflow-hidden">
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+        <div class="flex items-center gap-2.5">
+          <span class="px-2 py-0.5 text-[10px] font-mono font-bold uppercase tracking-wider rounded bg-sky-500/15 text-sky-300 border border-sky-400/30">
+            Live Topology
+          </span>
+          <h2 class="text-sm sm:text-base font-bold text-white tracking-tight">
+            3-Layer Containerized Edge Telemetry Pipeline
+          </h2>
+        </div>
+
+        <div class="flex items-center gap-2 text-xs font-mono">
+          <span class="px-2.5 py-1 rounded-lg bg-slate-900/90 border border-slate-700/80 text-slate-300">
+            Node Filter: <strong id="pipelineFilterTag" class="text-[#00F5D4]">ALL NODES</strong>
+          </span>
+          <button onclick="setSensorFilter('ALL')" class="px-2.5 py-1 rounded-lg bg-slate-800/90 hover:bg-slate-700 text-slate-200 border border-slate-600/60 transition">
+            Reset Filter
+          </button>
+        </div>
+      </div>
+
+      <!-- 3-Layer Visual Pipeline Grid with Animated SVG Connectors -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-center relative">
+
+        <!-- LAYER 1: IoT Sensor Nodes (4 Cols) -->
+        <div class="lg:col-span-4 space-y-2.5">
+          <div class="flex items-center justify-between px-1">
+            <span class="text-[11px] font-mono font-bold uppercase tracking-wider text-slate-400">Layer 1 • IoT Sensor Fleet</span>
+            <span class="text-[10px] font-mono text-teal-400">HTTP POST JSON</span>
+          </div>
+
+          <!-- Sensor Card 01 -->
+          <div id="nodeCard_sensor_01" onclick="setSensorFilter('sensor_01')" class="cursor-pointer p-3 rounded-xl bg-slate-900/75 border border-slate-700/80 hover:border-[#00F5D4]/60 transition-all flex items-center justify-between group">
+            <div class="flex items-center gap-3">
+              <!-- Circular SVG Radial Gauge -->
+              <div class="relative w-11 h-11 flex items-center justify-center shrink-0">
+                <svg class="w-11 h-11 -rotate-90" viewBox="0 0 44 44">
+                  <circle cx="22" cy="22" r="18" stroke="rgba(148,163,184,0.18)" stroke-width="3.5" fill="none" />
+                  <circle id="gaugeRing_sensor_01" cx="22" cy="22" r="18" stroke="#00F5D4" stroke-width="3.5" fill="none" stroke-dasharray="113" stroke-dashoffset="52" stroke-linecap="round" class="transition-all duration-500" />
+                </svg>
+                <span id="gaugeText_sensor_01" class="absolute font-mono text-[10px] font-bold text-white">29°</span>
+              </div>
+              <div>
+                <div class="flex items-center gap-2">
+                  <span class="font-mono text-xs font-bold text-white group-hover:text-[#00F5D4] transition">sensor_01</span>
+                  <span id="pulseDot_sensor_01" class="w-2 h-2 rounded-full bg-[#00F5D4]"></span>
+                </div>
+                <div class="text-[11px] text-slate-400">Rack Alpha • <span id="nodeHum_sensor_01" class="font-mono text-sky-300">54.2%</span></div>
+              </div>
+            </div>
+            <button onclick="event.stopPropagation(); triggerSingleSpike('sensor_01')" class="px-2.5 py-1.5 rounded-lg text-[11px] font-mono font-semibold bg-rose-500/15 hover:bg-rose-500/30 text-rose-300 border border-rose-500/35 transition">
+              Spike
+            </button>
+          </div>
+
+          <!-- Sensor Card 02 -->
+          <div id="nodeCard_sensor_02" onclick="setSensorFilter('sensor_02')" class="cursor-pointer p-3 rounded-xl bg-slate-900/75 border border-slate-700/80 hover:border-[#00F5D4]/60 transition-all flex items-center justify-between group">
+            <div class="flex items-center gap-3">
+              <div class="relative w-11 h-11 flex items-center justify-center shrink-0">
+                <svg class="w-11 h-11 -rotate-90" viewBox="0 0 44 44">
+                  <circle cx="22" cy="22" r="18" stroke="rgba(148,163,184,0.18)" stroke-width="3.5" fill="none" />
+                  <circle id="gaugeRing_sensor_02" cx="22" cy="22" r="18" stroke="#00F5D4" stroke-width="3.5" fill="none" stroke-dasharray="113" stroke-dashoffset="48" stroke-linecap="round" class="transition-all duration-500" />
+                </svg>
+                <span id="gaugeText_sensor_02" class="absolute font-mono text-[10px] font-bold text-white">30°</span>
+              </div>
+              <div>
+                <div class="flex items-center gap-2">
+                  <span class="font-mono text-xs font-bold text-white group-hover:text-[#00F5D4] transition">sensor_02</span>
+                  <span id="pulseDot_sensor_02" class="w-2 h-2 rounded-full bg-[#00F5D4]"></span>
+                </div>
+                <div class="text-[11px] text-slate-400">Battery Vault • <span id="nodeHum_sensor_02" class="font-mono text-sky-300">58.0%</span></div>
+              </div>
+            </div>
+            <button onclick="event.stopPropagation(); triggerSingleSpike('sensor_02')" class="px-2.5 py-1.5 rounded-lg text-[11px] font-mono font-semibold bg-rose-500/15 hover:bg-rose-500/30 text-rose-300 border border-rose-500/35 transition">
+              Spike
+            </button>
+          </div>
+
+          <!-- Sensor Card 03 -->
+          <div id="nodeCard_sensor_03" onclick="setSensorFilter('sensor_03')" class="cursor-pointer p-3 rounded-xl bg-slate-900/75 border border-slate-700/80 hover:border-[#00F5D4]/60 transition-all flex items-center justify-between group">
+            <div class="flex items-center gap-3">
+              <div class="relative w-11 h-11 flex items-center justify-center shrink-0">
+                <svg class="w-11 h-11 -rotate-90" viewBox="0 0 44 44">
+                  <circle cx="22" cy="22" r="18" stroke="rgba(148,163,184,0.18)" stroke-width="3.5" fill="none" />
+                  <circle id="gaugeRing_sensor_03" cx="22" cy="22" r="18" stroke="#00F5D4" stroke-width="3.5" fill="none" stroke-dasharray="113" stroke-dashoffset="44" stroke-linecap="round" class="transition-all duration-500" />
+                </svg>
+                <span id="gaugeText_sensor_03" class="absolute font-mono text-[10px] font-bold text-white">31°</span>
+              </div>
+              <div>
+                <div class="flex items-center gap-2">
+                  <span class="font-mono text-xs font-bold text-white group-hover:text-[#00F5D4] transition">sensor_03</span>
+                  <span id="pulseDot_sensor_03" class="w-2 h-2 rounded-full bg-[#00F5D4]"></span>
+                </div>
+                <div class="text-[11px] text-slate-400">HVAC Exhaust • <span id="nodeHum_sensor_03" class="font-mono text-sky-300">61.4%</span></div>
+              </div>
+            </div>
+            <button onclick="event.stopPropagation(); triggerSingleSpike('sensor_03')" class="px-2.5 py-1.5 rounded-lg text-[11px] font-mono font-semibold bg-rose-500/15 hover:bg-rose-500/30 text-rose-300 border border-rose-500/35 transition">
+              Spike
+            </button>
+          </div>
+        </div>
+
+        <!-- SVG BEZIER CONNECTOR 1 -> 2 (1 Col) -->
+        <div class="hidden lg:flex lg:col-span-1 items-center justify-center h-56">
+          <svg id="svgPipeLeft" class="w-full h-full overflow-visible" viewBox="0 0 80 220" fill="none">
+            <!-- Curved Paths from 3 Sensors to Docker Core Center (80, 110) -->
+            <path id="pathL1" d="M 0 36 C 40 36, 40 110, 80 110" stroke="rgba(0, 245, 212, 0.35)" stroke-width="2" class="svg-stream-line" />
+            <path id="pathL2" d="M 0 110 C 40 110, 40 110, 80 110" stroke="rgba(56, 189, 248, 0.45)" stroke-width="2" class="svg-stream-line" />
+            <path id="pathL3" d="M 0 184 C 40 184, 40 110, 80 110" stroke="rgba(0, 245, 212, 0.35)" stroke-width="2" class="svg-stream-line" />
+            <!-- Dynamic Traveling Packet Container -->
+            <g id="packetLayerLeft"></g>
+          </svg>
+        </div>
+
+        <!-- LAYER 2: Dockerized Flask Edge Gateway Core (4 Cols) -->
+        <div class="lg:col-span-4">
+          <div class="flex items-center justify-between px-1 mb-2.5">
+            <span class="text-[11px] font-mono font-bold uppercase tracking-wider text-[#00F5D4]">Layer 2 • Docker Edge Container</span>
+            <span class="text-[10px] font-mono text-slate-400">ISOLATED RUNTIME</span>
+          </div>
+
+          <div class="docker-core-glow rounded-2xl p-4 sm:p-5 relative overflow-hidden">
+            <!-- Rotating Subtle Radar Ring -->
+            <div class="flex items-center justify-between mb-3">
+              <div class="flex items-center gap-3">
+                <div class="relative w-12 h-12 rounded-xl bg-sky-500/15 border border-sky-400/40 flex items-center justify-center">
+                  <svg id="dockerSpinner" class="w-8 h-8 text-sky-400 spin-slow" viewBox="0 0 36 36" fill="none">
+                    <circle cx="18" cy="18" r="15" stroke="currentColor" stroke-width="1.5" stroke-dasharray="6 4" />
+                  </svg>
+                  <!-- Docker Whale Container Icon -->
+                  <svg class="w-5 h-5 text-[#00F5D4] absolute" fill="currentColor" viewBox="0 0 24 24">
+                    <path d="M13 7h2v2h-2V7zm-3 0h2v2h-2V7zm-3 0h2v2H7V7zm-3 3h2v2H4v-2zm3 0h2v2H7v-2zm3 0h2v2h-2v-2zm3 0h2v2h-2v-2zm3 0h2v2h-2v-2zm-3-6h2v2h-2V4zm8.5 7.5c-.6-.4-1.5-.5-2.3-.3-.2-.9-.8-1.7-1.6-2.1l-.4-.2-.2.4c-.4.7-.5 1.6-.3 2.4-.5.3-1.2.4-1.8.4H2.2c-.3 1.8.2 3.8 1.4 5.3 1.3 1.6 3.2 2.4 5.6 2.4 4.8 0 8.5-2.2 10.3-6.2.8.1 1.8 0 2.4-.8l.3-.4-.4-.3z"/>
+                  </svg>
+                </div>
+                <div>
+                  <div class="text-sm font-extrabold text-white">Flask Edge Gateway</div>
+                  <div id="coreAiBadge" class="text-[11px] font-mono text-[#00F5D4]">Hybrid AI + Z-Score Engine</div>
+                </div>
+              </div>
+              <span id="coreStreamPill" class="px-2.5 py-1 rounded-full text-[10px] font-mono font-bold bg-teal-400/15 text-[#00F5D4] border border-teal-400/40">
+                ● ACTIVE
+              </span>
+            </div>
+
+            <!-- Live Edge Micro-Metrics Grid -->
+            <div class="grid grid-cols-2 gap-2.5 font-mono text-xs mt-3">
+              <div class="p-2.5 rounded-xl bg-slate-950/75 border border-slate-800">
+                <div class="text-[10px] text-slate-400">LOCAL LATENCY</div>
+                <div id="coreLatency" class="text-sm font-bold text-[#00F5D4] mt-0.5">1.4 ms</div>
+              </div>
+              <div class="p-2.5 rounded-xl bg-slate-950/75 border border-slate-800">
+                <div class="text-[10px] text-slate-400">PACKETS PROCESSED</div>
+                <div id="corePacketCount" class="text-sm font-bold text-white mt-0.5">12</div>
+              </div>
+              <div class="p-2.5 rounded-xl bg-slate-950/75 border border-slate-800">
+                <div class="text-[10px] text-slate-400">THRESHOLD RULE</div>
+                <div id="coreThresholdTag" class="text-sm font-bold text-rose-400 mt-0.5">≥ 35.0 °C</div>
+              </div>
+              <div class="p-2.5 rounded-xl bg-slate-950/75 border border-slate-800">
+                <div class="text-[10px] text-slate-400">EDGE DECISION</div>
+                <div id="coreLastDecision" class="text-sm font-bold text-emerald-400 mt-0.5 truncate">NORMAL</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- SVG BEZIER CONNECTOR 2 -> 3 (1 Col) -->
+        <div class="hidden lg:flex lg:col-span-1 items-center justify-center h-56">
+          <svg id="svgPipeRight" class="w-full h-full overflow-visible" viewBox="0 0 80 220" fill="none">
+            <!-- Top Path: Always active to Local Web Dashboard -->
+            <path id="pathR1" d="M 0 110 C 40 110, 40 58, 80 58" stroke="rgba(0, 245, 212, 0.55)" stroke-width="2" class="svg-stream-line" />
+            <!-- Bottom Path: Conditional to Cloud Archive -->
+            <path id="pathR2" d="M 0 110 C 40 110, 40 164, 80 164" stroke="rgba(148, 163, 184, 0.25)" stroke-width="2" class="svg-stream-paused" />
+            <g id="packetLayerRight"></g>
+          </svg>
+        </div>
+
+        <!-- LAYER 3: Supervisory Dashboard & Cloud Archive (2 Cols) -->
+        <div class="lg:col-span-2 space-y-2.5">
+          <div class="flex items-center justify-between px-1">
+            <span class="text-[11px] font-mono font-bold uppercase tracking-wider text-slate-400">Layer 3 • Output</span>
+          </div>
+
+          <!-- Local Web UI Target -->
+          <div class="p-3.5 rounded-xl bg-slate-900/80 border border-teal-400/40 shadow-[0_0_20px_rgba(0,245,212,0.08)]">
+            <div class="flex items-center justify-between mb-1">
+              <span class="text-xs font-bold text-white">Local Dashboard</span>
+              <span class="w-2 h-2 rounded-full bg-[#00F5D4] animate-ping"></span>
+            </div>
+            <div class="text-[11px] text-slate-400">REST API • Real-time Charts &amp; Alarms</div>
+            <div class="mt-2 text-[10px] font-mono text-[#00F5D4]">100% Stream Delivered</div>
+          </div>
+
+          <!-- Cloud Archive Target (Dims in Offline-First Mode) -->
+          <div id="cloudNodeBox" class="p-3.5 rounded-xl bg-slate-950/60 border border-slate-800 opacity-55 transition-all duration-300">
+            <div class="flex items-center justify-between mb-1">
+              <span class="text-xs font-bold text-slate-300">Cloud Archive</span>
+              <span id="cloudStatusTag" class="px-1.5 py-0.5 rounded text-[9px] font-mono bg-slate-800 text-slate-400">PAUSED</span>
+            </div>
+            <div class="text-[11px] text-slate-500">WAN Digest &amp; Critical Alerts</div>
+            <div id="cloudPacketStat" class="mt-2 text-[10px] font-mono text-slate-400">0 WAN packets sent</div>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- 2. SIMULATION & AI ENGINE CONTROL DOCK -->
+    <section class="cyber-glass rounded-2xl p-4">
+      <div class="flex flex-col xl:flex-row xl:items-center justify-between gap-4">
+
+        <!-- Left Action Controls -->
+        <div class="flex flex-wrap items-center gap-2.5">
+          <button id="streamToggleBtn" onclick="toggleStream()" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-[#00F5D4] hover:bg-teal-300 text-slate-950 shadow-[0_0_20px_rgba(0,245,212,0.3)] transition">
+            <span id="streamBtnIcon">❚❚</span>
+            <span id="streamBtnText">Pause Stream</span>
+          </button>
+
+          <button onclick="triggerGlobalSpike()" class="inline-flex items-center gap-2 px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 border border-rose-500/45 shadow-[0_0_16px_rgba(255,42,95,0.16)] transition">
+            <span>🔥</span>
+            <span>Inject Thermal Spike (≥35°C)</span>
+          </button>
+
+          <button onclick="triggerGradualDrift()" class="inline-flex items-center gap-2 px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 border border-amber-500/40 transition">
+            <span>⚡</span>
+            <span>Inject Gradual Drift</span>
+          </button>
+
+          <button onclick="resetSystem()" class="px-3 py-2.5 rounded-xl text-xs sm:text-sm font-semibold bg-slate-900/90 hover:bg-slate-800 text-slate-300 border border-slate-700 transition">
+            Reset
+          </button>
+
+          <button onclick="exportCsvReport()" class="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold bg-sky-500/15 hover:bg-sky-500/25 text-sky-300 border border-sky-400/35 transition">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
+            <span>Export CSV</span>
+          </button>
+        </div>
+
+        <!-- Right Threshold Slider & AI Mode Switcher -->
+        <div class="flex flex-wrap items-center gap-4 pt-3 xl:pt-0 border-t xl:border-t-0 border-slate-800">
+          <!-- Threshold Slider -->
+          <div class="flex flex-col min-w-[175px]">
+            <div class="flex items-center justify-between text-xs mb-1">
+              <span class="text-slate-400 font-medium">Alert Threshold</span>
+              <span id="thresholdValLabel" class="font-mono font-bold text-[#FF2A5F] bg-rose-500/15 px-1.5 py-0.5 rounded border border-rose-500/30">35.0°C</span>
+            </div>
+            <input id="thresholdSlider" type="range" min="28" max="45" step="0.5" value="35.0" oninput="onThresholdChange(this.value)" />
+          </div>
+
+          <!-- AI Engine Switcher -->
+          <div class="flex flex-col">
+            <span class="text-[10px] font-mono uppercase tracking-wider text-slate-400 mb-1">AI Detection Engine</span>
+            <select id="aiEngineSelect" onchange="onAiModeChange(this.value)" class="text-xs font-mono font-semibold bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-white focus:outline-none focus:border-[#00F5D4]">
+              <option value="rule">Rule Threshold (≥35°C)</option>
+              <option value="hybrid" selected>Hybrid AI (Threshold + Z-Score + Heat Index)</option>
+            </select>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- 3. LIVE ANIMATED KPI TELEMETRY CARDS -->
+    <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+
+      <!-- KPI 1: Current Temperature -->
+      <div id="kpiTempCard" class="cyber-glass rounded-2xl p-4 sm:p-5 relative overflow-hidden">
+        <div class="flex items-center justify-between mb-2">
+          <span class="text-[11px] font-mono font-bold uppercase tracking-wider text-slate-400">Current Temperature</span>
+          <span id="kpiTempStatusBadge" class="px-2 py-0.5 text-[10px] font-mono font-bold rounded bg-teal-400/15 text-[#00F5D4] border border-teal-400/35">
+            NORMAL
+          </span>
+        </div>
+        <div class="flex items-baseline gap-1.5">
+          <span id="kpiTempNumber" class="text-3xl sm:text-4xl font-extrabold font-mono text-white tracking-tight">29.8</span>
+          <span class="text-base font-mono text-slate-400">°C</span>
+        </div>
+        <div class="flex items-center justify-between mt-2.5 text-[11px] font-mono text-slate-400">
+          <span id="kpiTempSource">Source: sensor_02</span>
+          <span id="kpiTempDelta" class="text-[#00F5D4]">Safe Margin</span>
+        </div>
+      </div>
+
+      <!-- KPI 2: Humidity & Computed Heat Index -->
+      <div class="cyber-glass rounded-2xl p-4 sm:p-5">
+        <div class="flex items-center justify-between mb-2">
+          <span class="text-[11px] font-mono font-bold uppercase tracking-wider text-slate-400">Humidity &amp; Heat Index</span>
+          <span class="px-2 py-0.5 text-[10px] font-mono font-bold rounded bg-sky-500/15 text-sky-300 border border-sky-400/30">
+            COMPOSITE
+          </span>
+        </div>
+        <div class="flex items-baseline justify-between">
+          <div>
+            <span id="kpiHumNumber" class="text-3xl sm:text-4xl font-extrabold font-mono text-white">56.4</span>
+            <span class="text-base font-mono text-slate-400">%</span>
+          </div>
+          <div class="text-right font-mono">
+            <div class="text-[10px] text-slate-400">HEAT INDEX</div>
+            <div id="kpiHeatIndexNumber" class="text-lg font-bold text-indigo-300">30.9°C</div>
+          </div>
+        </div>
+        <div class="mt-2.5 text-[11px] font-mono text-slate-400">
+          Local thermal stress index computed on edge
+        </div>
+      </div>
+
+      <!-- KPI 3: Local Edge Statistics (Avg / Min / Max) -->
+      <div class="cyber-glass rounded-2xl p-4 sm:p-5">
+        <div class="flex items-center justify-between mb-2">
+          <span class="text-[11px] font-mono font-bold uppercase tracking-wider text-slate-400">Local Edge Stats</span>
+          <span class="px-2 py-0.5 text-[10px] font-mono font-bold rounded bg-indigo-500/15 text-indigo-300 border border-indigo-400/30">
+            IN-CONTAINER
+          </span>
+        </div>
+        <div class="grid grid-cols-3 gap-2 pt-1 text-center font-mono">
+          <div class="p-2 rounded-xl bg-slate-950/60 border border-slate-800/80">
+            <div class="text-[10px] text-slate-400">AVG</div>
+            <div id="kpiStatAvg" class="text-sm sm:text-base font-bold text-[#00F5D4] mt-0.5">30.7°</div>
+          </div>
+          <div class="p-2 rounded-xl bg-slate-950/60 border border-slate-800/80">
+            <div class="text-[10px] text-slate-400">MIN</div>
+            <div id="kpiStatMin" class="text-sm sm:text-base font-bold text-sky-300 mt-0.5">27.8°</div>
+          </div>
+          <div class="p-2 rounded-xl bg-slate-950/60 border border-slate-800/80">
+            <div class="text-[10px] text-slate-400">MAX</div>
+            <div id="kpiStatMax" class="text-sm sm:text-base font-bold text-[#FF2A5F] mt-0.5">37.4°</div>
+          </div>
+        </div>
+        <div class="mt-2.5 text-[11px] font-mono text-slate-400 text-center">
+          Zero cloud round-trip aggregation
+        </div>
+      </div>
+
+      <!-- KPI 4: Throughput, Anomalies & Bandwidth Saved -->
+      <div class="cyber-glass rounded-2xl p-4 sm:p-5">
+        <div class="flex items-center justify-between mb-2">
+          <span class="text-[11px] font-mono font-bold uppercase tracking-wider text-slate-400">Throughput &amp; Anomalies</span>
+          <span id="kpiWanSavedBadge" class="px-2 py-0.5 text-[10px] font-mono font-bold rounded bg-emerald-500/15 text-emerald-300 border border-emerald-400/30">
+            100% BW SAVED
+          </span>
+        </div>
+        <div class="grid grid-cols-3 gap-2 pt-1 text-center font-mono">
+          <div class="p-2 rounded-xl bg-slate-950/60 border border-slate-800/80">
+            <div class="text-[10px] text-slate-400">TOTAL</div>
+            <div id="kpiTotalReadings" class="text-sm sm:text-base font-bold text-white mt-0.5">12</div>
+          </div>
+          <div class="p-2 rounded-xl bg-slate-950/60 border border-rose-500/25">
+            <div class="text-[10px] text-rose-300">ALERTS</div>
+            <div id="kpiCriticalAlerts" class="text-sm sm:text-base font-bold text-[#FF2A5F] mt-0.5">2</div>
+          </div>
+          <div class="p-2 rounded-xl bg-slate-950/60 border border-amber-500/25">
+            <div class="text-[10px] text-amber-300">DRIFT</div>
+            <div id="kpiDriftWarnings" class="text-sm sm:text-base font-bold text-amber-400 mt-0.5">0</div>
+          </div>
+        </div>
+        <div id="kpiLastPulseTime" class="mt-2.5 text-[11px] font-mono text-slate-400 text-center">
+          Last packet: just now
+        </div>
+      </div>
+
+    </section>
+
+    <!-- 4. REAL-TIME CHART.JS TELEMETRY & ANOMALY INCIDENT FEED -->
+    <section class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+
+      <!-- Real-Time Multi-Series Graph (8 Cols) -->
+      <div class="lg:col-span-8 cyber-glass rounded-2xl p-4 sm:p-5 flex flex-col">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+          <div>
+            <h3 class="text-sm sm:text-base font-bold text-white">Real-Time Temperature &amp; Anomaly Boundary Stream</h3>
+            <p class="text-xs text-slate-400">Live edge inference markers (Teal: Normal, Amber: Z-Score Drift, Crimson: Critical ≥Threshold)</p>
+          </div>
+
+          <!-- Sensor Filter Pills -->
+          <div class="flex flex-wrap items-center gap-1.5 font-mono text-xs">
+            <button id="pill_ALL" onclick="setSensorFilter('ALL')" class="px-2.5 py-1 rounded-lg font-bold bg-[#00F5D4] text-slate-950 transition">All</button>
+            <button id="pill_sensor_01" onclick="setSensorFilter('sensor_01')" class="px-2.5 py-1 rounded-lg bg-slate-900/90 text-slate-300 border border-slate-700 hover:border-teal-400/50 transition">sensor_01</button>
+            <button id="pill_sensor_02" onclick="setSensorFilter('sensor_02')" class="px-2.5 py-1 rounded-lg bg-slate-900/90 text-slate-300 border border-slate-700 hover:border-teal-400/50 transition">sensor_02</button>
+            <button id="pill_sensor_03" onclick="setSensorFilter('sensor_03')" class="px-2.5 py-1 rounded-lg bg-slate-900/90 text-slate-300 border border-slate-700 hover:border-teal-400/50 transition">sensor_03</button>
+          </div>
+        </div>
+
+        <div class="relative w-full h-72 sm:h-80">
+          <canvas id="edgeChart"></canvas>
+        </div>
+      </div>
+
+      <!-- Dedicated Anomaly Incident Feed (4 Cols) -->
+      <div class="lg:col-span-4 cyber-glass rounded-2xl p-4 sm:p-5 flex flex-col">
+        <div class="flex items-center justify-between mb-3">
+          <div class="flex items-center gap-2">
+            <span class="w-2 h-2 rounded-full bg-[#FF2A5F] animate-ping"></span>
+            <h3 class="text-sm sm:text-base font-bold text-white">Anomaly Incident Feed</h3>
+            <span id="incidentCounterBadge" class="px-2 py-0.5 text-[10px] font-mono font-bold rounded-full bg-rose-500/20 text-rose-300 border border-rose-500/40">
+              2
+            </span>
+          </div>
+          <button onclick="acknowledgeIncidents()" class="text-xs font-mono text-slate-400 hover:text-[#00F5D4] transition">
+            Clear Feed
+          </button>
+        </div>
+
+        <div id="incidentFeedContainer" class="space-y-2.5 max-h-80 overflow-y-auto pr-1 flex-1">
+          <!-- Populated dynamically -->
+        </div>
+      </div>
+
+    </section>
+
+    <!-- 5. TABBED LOWER DECK: LIVE TELEMETRY LOG vs DOCKER & FLASK SOURCE BLUEPRINTS -->
+    <section class="cyber-glass rounded-2xl overflow-hidden">
+      <!-- Tab Header -->
+      <div class="px-4 sm:px-6 py-3 border-b border-slate-800/90 bg-slate-950/60 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-2">
+          <button id="tabBtnStream" onclick="switchBottomTab('stream')" class="px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-[#00F5D4] text-slate-950 transition">
+            Live Telemetry Stream
+          </button>
+          <button id="tabBtnBlueprint" onclick="switchBottomTab('blueprint')" class="px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-slate-900/90 text-slate-300 border border-slate-700/80 hover:border-teal-400/50 transition">
+            Docker &amp; Flask Source Blueprint
+          </button>
+        </div>
+
+        <div class="flex items-center gap-2 text-xs font-mono text-slate-400">
+          <span>ENDPOINT:</span>
+          <span class="px-2 py-0.5 rounded bg-slate-900 text-[#00F5D4] border border-slate-700">POST /api/telemetry</span>
+        </div>
+      </div>
+
+      <!-- TAB A: LIVE ANIMATED TELEMETRY STREAM TABLE -->
+      <div id="panelStream" class="p-4 sm:p-5">
+        <div class="overflow-x-auto max-h-96 rounded-xl border border-slate-800/90">
+          <table class="min-w-full divide-y divide-slate-800/80 text-xs">
+            <thead class="bg-slate-950/90 sticky top-0 z-10 font-mono text-[11px] uppercase text-slate-400">
+              <tr>
+                <th class="px-4 py-3 text-left">Timestamp</th>
+                <th class="px-4 py-3 text-left">Device ID</th>
+                <th class="px-4 py-3 text-left">Temperature</th>
+                <th class="px-4 py-3 text-left">Humidity</th>
+                <th class="px-4 py-3 text-left">Heat Index</th>
+                <th class="px-4 py-3 text-left">Edge Decision</th>
+                <th class="px-4 py-3 text-left">Local Action</th>
+              </tr>
+            </thead>
+            <tbody id="telemetryTableBody" class="divide-y divide-slate-800/60 bg-slate-900/40 font-mono">
+              <!-- Populated dynamically -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- TAB B: DOCKER & FLASK SOURCE BLUEPRINTS -->
+      <div id="panelBlueprint" class="hidden p-4 sm:p-6 space-y-5">
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+
+          <!-- Dockerfile -->
+          <div class="rounded-xl border border-slate-700/80 bg-[#04070F] overflow-hidden flex flex-col">
+            <div class="px-4 py-2.5 bg-slate-900/90 border-b border-slate-800 flex items-center justify-between">
+              <span class="font-mono text-xs font-bold text-[#00F5D4]">Dockerfile</span>
+              <button onclick="copySourceCode('srcDockerfile')" class="px-2.5 py-1 rounded-lg text-[11px] font-mono font-semibold bg-slate-800 hover:bg-teal-400/20 text-slate-200 hover:text-[#00F5D4] border border-slate-700 transition">
+                Copy
+              </button>
+            </div>
+            <pre id="srcDockerfile" class="p-4 text-xs font-mono text-slate-300 overflow-x-auto leading-relaxed">FROM python:3.11-slim
+
+WORKDIR /app
+RUN pip install --no-cache-dir flask==3.0.3 flask-cors==4.0.1
+
+COPY app.py .
+EXPOSE 5000
+
+HEALTHCHECK --interval=15s --timeout=3s \
+  CMD python -c "import urllib.request; urllib.request.urlopen('http://localhost:5000/api/health')"
+
+CMD ["python", "app.py"]</pre>
+          </div>
+
+          <!-- docker-compose.yml -->
+          <div class="rounded-xl border border-slate-700/80 bg-[#04070F] overflow-hidden flex flex-col">
+            <div class="px-4 py-2.5 bg-slate-900/90 border-b border-slate-800 flex items-center justify-between">
+              <span class="font-mono text-xs font-bold text-[#00F5D4]">docker-compose.yml</span>
+              <button onclick="copySourceCode('srcCompose')" class="px-2.5 py-1 rounded-lg text-[11px] font-mono font-semibold bg-slate-800 hover:bg-teal-400/20 text-slate-200 hover:text-[#00F5D4] border border-slate-700 transition">
+                Copy
+              </button>
+            </div>
+            <pre id="srcCompose" class="p-4 text-xs font-mono text-slate-300 overflow-x-auto leading-relaxed">version: "3.9"
+services:
+  edge-gateway:
+    build: .
+    container_name: edge-gateway-5000
+    ports:
+      - "5000:5000"
+    environment:
+      - TEMP_THRESHOLD=35.0
+      - EDGE_MODE=AUTONOMOUS
+    deploy:
+      resources:
+        limits:
+          cpus: "0.50"
+          memory: 128M
+    restart: unless-stopped</pre>
+          </div>
+
+          <!-- app.py -->
+          <div class="rounded-xl border border-slate-700/80 bg-[#04070F] overflow-hidden flex flex-col">
+            <div class="px-4 py-2.5 bg-slate-900/90 border-b border-slate-800 flex items-center justify-between">
+              <span class="font-mono text-xs font-bold text-[#00F5D4]">app.py (Flask Edge Gateway)</span>
+              <button onclick="copySourceCode('srcAppPy')" class="px-2.5 py-1 rounded-lg text-[11px] font-mono font-semibold bg-slate-800 hover:bg-teal-400/20 text-slate-200 hover:text-[#00F5D4] border border-slate-700 transition">
+                Copy
+              </button>
+            </div>
+            <pre id="srcAppPy" class="p-4 text-xs font-mono text-slate-300 overflow-x-auto leading-relaxed">from flask import Flask, request, jsonify
+from flask_cors import CORS
+from datetime import datetime
+import os, math
+
+app = Flask(__name__)
+CORS(app)
+
+THRESHOLD = float(os.getenv("TEMP_THRESHOLD", 35.0))
+readings = []
+
+def heat_index(t, h):
+    if t < 26.0: return round(t, 2)
+    return round(t + 0.33 * ((h / 100.0) * 6.105 * math.exp((17.27 * t) / (237.7 + t))) - 4.0, 2)
+
+@app.route("/api/health")
+def health():
+    return jsonify({"status": "ONLINE", "container": "edge-gateway:5000", "threshold": THRESHOLD})
+
+@app.route("/api/telemetry", methods=["GET", "POST"])
+def telemetry():
+    if request.method == "POST":
+        data = request.get_json()
+        t, h = float(data["temperature"]), float(data["humidity"])
+        alert = t >= THRESHOLD
+        rec = {
+            "timestamp": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
+            "device_id": data.get("device_id", "sensor_01"),
+            "temperature": round(t, 2),
+            "humidity": round(h, 1),
+            "heat_index": heat_index(t, h),
+            "decision": "HIGH TEMP ALERT" if alert else "NORMAL",
+            "action": "Alarm Logged Locally" if alert else "Aggregated Locally"
+        }
+        readings.insert(0, rec)
+        return jsonify(rec), 201
+    return jsonify(readings[:50])
+
+if __name__ == "__main__":
+    app.run(host="0.0.0.0", port=5000)</pre>
+          </div>
+
+          <!-- sensor_simulator.py -->
+          <div class="rounded-xl border border-slate-700/80 bg-[#04070F] overflow-hidden flex flex-col">
+            <div class="px-4 py-2.5 bg-slate-900/90 border-b border-slate-800 flex items-center justify-between">
+              <span class="font-mono text-xs font-bold text-[#00F5D4]">sensor_simulator.py</span>
+              <button onclick="copySourceCode('srcSimPy')" class="px-2.5 py-1 rounded-lg text-[11px] font-mono font-semibold bg-slate-800 hover:bg-teal-400/20 text-slate-200 hover:text-[#00F5D4] border border-slate-700 transition">
+                Copy
+              </button>
+            </div>
+            <pre id="srcSimPy" class="p-4 text-xs font-mono text-slate-300 overflow-x-auto leading-relaxed">import time, random, json, urllib.request
+
+GATEWAY_URL = "http://localhost:5000/api/telemetry"
+SENSORS = ["sensor_01", "sensor_02", "sensor_03"]
+
+while True:
+    payload = json.dumps({
+        "device_id": random.choice(SENSORS),
+        "temperature": round(random.uniform(26.5, 38.2), 2),
+        "humidity": round(random.uniform(48.0, 78.5), 1)
+    }).encode("utf-8")
+    req = urllib.request.Request(GATEWAY_URL, data=payload, headers={"Content-Type": "application/json"})
+    with urllib.request.urlopen(req) as res:
+        print("Edge Processed:", res.read().decode())
+    time.sleep(1.2)</pre>
+          </div>
+
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- APPLICATION SCRIPT -->
+  <script>
+    /**
+     * 1. AMBIENT HTML5 PARTICLE CONSTELLATION BACKGROUND
+     */
+    (function initAmbientCanvas() {
+      const canvas = document.getElementById('ambientCanvas');
+      const ctx = canvas.getContext('2d');
+      let width = canvas.width = window.innerWidth;
+      let height = canvas.height = window.innerHeight;
+
+      const particleCount = Math.min(55, Math.floor((width * height) / 24000));
+      const particles = Array.from({ length: particleCount }, () => ({
+        x: Math.random() * width,
+        y: Math.random() * height,
+        vx: (Math.random() - 0.5) * 0.35,
+        vy: (Math.random() - 0.5) * 0.35,
+        r: 1.2 + Math.random() * 1.5,
+        color: Math.random() > 0.35 ? 'rgba(0, 245, 212, 0.45)' : 'rgba(56, 189, 248, 0.4)'
+      }));
+
+      window.addEventListener('resize', () => {
+        width = canvas.width = window.innerWidth;
+        height = canvas.height = window.innerHeight;
+      });
+
+      function renderParticles() {
+        ctx.clearRect(0, 0, width, height);
+
+        for (let i = 0; i < particles.length; i++) {
+          const p = particles[i];
+          p.x += p.vx;
+          p.y += p.vy;
+
+          if (p.x < 0 || p.x > width) p.vx *= -1;
+          if (p.y < 0 || p.y > height) p.vy *= -1;
+
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+          ctx.fillStyle = p.color;
+          ctx.fill();
+
+          for (let j = i + 1; j < particles.length; j++) {
+            const p2 = particles[j];
+            const dx = p.x - p2.x;
+            const dy = p.y - p2.y;
+            const dist = Math.hypot(dx, dy);
+            if (dist < 130) {
+              ctx.beginPath();
+              ctx.moveTo(p.x, p.y);
+              ctx.lineTo(p2.x, p2.y);
+              ctx.strokeStyle = `rgba(56, 189, 248, ${(1 - dist / 130) * 0.12})`;
+              ctx.lineWidth = 0.8;
+              ctx.stroke();
+            }
+          }
+        }
+        requestAnimationFrame(renderParticles);
+      }
+      renderParticles();
+    })();
+
+    /**
+     * 2. CORE APPLICATION STATE
+     */
+    const appState = {
+      streaming: true,
+      streamInterval: null,
+      uptimeInterval: null,
+      bootTime: Date.now(),
+      threshold: 35.0,
+      aiMode: 'hybrid', // 'rule' | 'hybrid'
+      syncMode: 'offline', // 'offline' | 'cloud'
+      filterSensor: 'ALL',
+      audioEnabled: false,
+      readings: [],
+      incidents: [],
+      wanPacketsSent: 0,
+      driftCount: 0,
+      sensors: {
+        sensor_01: { temp: 29.2, hum: 54.2, status: 'NORMAL' },
+        sensor_02: { temp: 30.4, hum: 58.0, status: 'NORMAL' },
+        sensor_03: { temp: 31.1, hum: 61.4, status: 'NORMAL' }
+      }
+    };
+
+    let chartInstance = null;
+    let audioContext = null;
+
+    /**
+     * 3. HELPER UTILITIES
+     */
+    function getFormattedTime(dateObj = new Date()) {
+      const p = (n) => String(n).padStart(2, '0');
+      return `${dateObj.getFullYear()}-${p(dateObj.getMonth() + 1)}-${p(dateObj.getDate())} ${p(dateObj.getHours())}:${p(dateObj.getMinutes())}:${p(dateObj.getSeconds())}`;
+    }
+
+    function calcHeatIndex(t, h) {
+      if (t < 26.0) return Number(t.toFixed(2));
+      const hi = t + 0.33 * ((h / 100) * 6.105 * Math.exp((17.27 * t) / (237.7 + t))) - 4.0;
+      return Number(hi.toFixed(2));
+    }
+
+    function calcRollingZScore(val) {
+      const windowVals = appState.readings.slice(0, 14).map(r => r.temperature);
+      if (windowVals.length < 4) return 0;
+      const mean = windowVals.reduce((a, b) => a + b, 0) / windowVals.length;
+      const variance = windowVals.reduce((acc, v) => acc + Math.pow(v - mean, 2), 0) / windowVals.length;
+      const sd = Math.sqrt(variance) || 0.45;
+      return (val - mean) / sd;
+    }
+
+    function playChime(type = 'alert') {
+      if (!appState.audioEnabled) return;
+      try {
+        if (!audioContext) {
+          audioContext = new (window.AudioContext || window.webkitAudioContext)();
+        }
+        const osc = audioContext.createOscillator();
+        const gain = audioContext.createGain();
+        osc.type = type === 'alert' ? 'sawtooth' : 'sine';
+        osc.frequency.setValueAtTime(type === 'alert' ? 740 : 520, audioContext.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(type === 'alert' ? 390 : 620, audioContext.currentTime + 0.2);
+        gain.gain.setValueAtTime(0.09, audioContext.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, audioContext.currentTime + 0.22);
+        osc.connect(gain);
+        gain.connect(audioContext.destination);
+        osc.start();
+        osc.stop(audioContext.currentTime + 0.23);
+      } catch (err) {}
+    }
+
+    function pushToast(title, subtitle, tone = 'cyan') {
+      const stack = document.getElementById('toastStack');
+      const styles = {
+        cyan: 'border-teal-400/50 bg-slate-950/95 text-[#00F5D4]',
+        amber: 'border-amber-400/50 bg-slate-950/95 text-amber-300',
+        crimson: 'border-rose-500/60 bg-rose-950/95 text-rose-200'
+      };
+      const el = document.createElement('div');
+      el.className = `pointer-events-auto p-3.5 rounded-xl border backdrop-blur-xl shadow-2xl row-enter ${styles[tone] || styles.cyan}`;
+      el.innerHTML = `
+        <div class="text-xs font-mono font-bold">${title}</div>
+        <div class="text-[11px] text-slate-300 mt-0.5">${subtitle}</div>
+      `;
+      stack.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        el.style.transform = 'translateY(8px)';
+        el.style.transition = 'all 0.3s ease';
+        setTimeout(() => el.remove(), 300);
+      }, 3000);
+    }
+
+    function triggerShockwave() {
+      const body = document.getElementById('appBody');
+      body.classList.remove('shockwave-active');
+      void body.offsetWidth;
+      body.classList.add('shockwave-active');
+    }
+
+    /**
+     * 4. ANIMATED SVG DATA-PACKET PULSES ALONG BEZIER PIPELINES
+     */
+    function animateSvgPacket(sensorId, decision) {
+      const pathMap = {
+        sensor_01: 'pathL1',
+        sensor_02: 'pathL2',
+        sensor_03: 'pathL3'
+      };
+      const leftPath = document.getElementById(pathMap[sensorId]);
+      const leftLayer = document.getElementById('packetLayerLeft');
+      const rightPathTop = document.getElementById('pathR1');
+      const rightPathBottom = document.getElementById('pathR2');
+      const rightLayer = document.getElementById('packetLayerRight');
+
+      if (!leftPath || !leftLayer) return;
+
+      const color = decision === 'HIGH TEMP ALERT'
+        ? '#FF2A5F'
+        : decision === 'DRIFT WARNING'
+        ? '#F59E0B'
+        : '#00F5D4';
+
+      // Spawn glowing dot along Layer 1 -> Layer 2 Bezier curve
+      spawnTravelingDot(leftPath, leftLayer, color, 520, () => {
+        // Once packet reaches Docker Edge Core, dispatch to Layer 3 Dashboard
+        if (rightPathTop && rightLayer) {
+          spawnTravelingDot(rightPathTop, rightLayer, color, 460);
+        }
+        // Conditional Cloud Archive packet
+        if (appState.syncMode === 'cloud' && (decision !== 'NORMAL' || appState.readings.length % 8 === 0)) {
+          if (rightPathBottom && rightLayer) {
+            spawnTravelingDot(rightPathBottom, rightLayer, color, 520);
+          }
+        }
+      });
+    }
+
+    function spawnTravelingDot(pathEl, containerEl, color, durationMs, onComplete = null) {
+      const totalLen = pathEl.getTotalLength();
+      const circle = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+      circle.setAttribute('r', '4.2');
+      circle.setAttribute('fill', color);
+      circle.style.filter = `drop-shadow(0 0 6px ${color})`;
+      containerEl.appendChild(circle);
+
+      const start = performance.now();
+      function step(now) {
+        const progress = Math.min(1, (now - start) / durationMs);
+        const pt = pathEl.getPointAtLength(progress * totalLen);
+        circle.setAttribute('cx', pt.x);
+        circle.setAttribute('cy', pt.y);
+
+        if (progress < 1) {
+          requestAnimationFrame(step);
+        } else {
+          circle.remove();
+          if (onComplete) onComplete();
+        }
+      }
+      requestAnimationFrame(step);
+    }
+
+    /**
+     * 5. EDGE TELEMETRY INGESTION & AI INFERENCE
+     */
+    function processEdgeTelemetry(sensorId, rawTemp, rawHum, customTime = null, isSeed = false) {
+      const temp = Number(rawTemp.toFixed(2));
+      const hum = Number(rawHum.toFixed(1));
+      const heatIndex = calcHeatIndex(temp, hum);
+      const zScore = calcRollingZScore(temp);
+      const latencyMs = Number((1.1 + Math.random() * 1.6).toFixed(1));
+
+      let decision = 'NORMAL';
+      let action = 'Aggregated Locally';
+
+      if (temp >= appState.threshold) {
+        decision = 'HIGH TEMP ALERT';
+        action = 'Alarm Logged Locally';
+      } else if (
+        appState.aiMode === 'hybrid' &&
+        (zScore >= 2.0 || (temp >= appState.threshold - 2.2 && heatIndex >= appState.threshold + 1.2))
+      ) {
+        decision = 'DRIFT WARNING';
+        action = 'Predictive Drift Flagged';
+        appState.driftCount += 1;
+      }
+
+      const record = {
+        id: Date.now() + Math.random(),
+        timestamp: getFormattedTime(customTime || new Date()),
+        sensor_id: sensorId,
+        temperature: temp,
+        humidity: hum,
+        heatIndex,
+        zScore: Number(zScore.toFixed(2)),
+        decision,
+        action,
+        latencyMs
+      };
+
+      appState.readings.unshift(record);
+      if (appState.readings.length > 200) appState.readings.pop();
+
+      appState.sensors[sensorId] = { temp, hum, status: decision };
+
+      if (appState.syncMode === 'cloud' && (decision !== 'NORMAL' || appState.readings.length % 8 === 0)) {
+        appState.wanPacketsSent += 1;
+      }
+
+      if (decision === 'HIGH TEMP ALERT') {
+        appState.incidents.unshift(record);
+        if (!isSeed) {
+          triggerShockwave();
+          playChime('alert');
+          pushToast(
+            `CRITICAL THERMAL SPIKE • ${sensorId}`,
+            `${temp.toFixed(2)}°C exceeded ≥${appState.threshold.toFixed(1)}°C threshold (${latencyMs}ms)`,
+            'crimson'
+          );
+        }
+      } else if (decision === 'DRIFT WARNING' && !isSeed) {
+        playChime('warn');
+        pushToast(
+          `Z-SCORE DRIFT WARNING • ${sensorId}`,
+          `Temp ${temp.toFixed(2)}°C | Heat Index ${heatIndex}°C | Z=${zScore.toFixed(2)}`,
+          'amber'
+        );
+      }
+
+      if (!isSeed) {
+        animateSvgPacket(sensorId, decision);
+      }
+
+      refreshDashboard(record);
+    }
+
+    /**
+     * 6. SEED INITIAL TELEMETRY & START STREAMING
+     */
+    function seedBaselineTelemetry() {
+      const baseTime = Date.now();
+      const samples = [
+        { s: 'sensor_01', t: 28.4, h: 52.1 },
+        { s: 'sensor_02', t: 29.8, h: 56.4 },
+        { s: 'sensor_03', t: 31.0, h: 60.2 },
+        { s: 'sensor_01', t: 36.8, h: 74.5 },
+        { s: 'sensor_02', t: 30.2, h: 55.8 },
+        { s: 'sensor_03', t: 32.1, h: 62.0 },
+        { s: 'sensor_01', t: 29.1, h: 53.6 },
+        { s: 'sensor_02', t: 37.4, h: 77.2 },
+        { s: 'sensor_03', t: 31.1, h: 61.4 },
+        { s: 'sensor_01', t: 29.2, h: 54.2 },
+        { s: 'sensor_02', t: 30.4, h: 58.0 }
+      ];
+
+      samples.forEach((item, i) => {
+        const dt = new Date(baseTime - (samples.length - i) * 3500);
+        processEdgeTelemetry(item.s, item.t, item.h, dt, true);
+      });
+    }
+
+    function stepSimulation() {
+      const keys = ['sensor_01', 'sensor_02', 'sensor_03'];
+      const chosen = keys[Math.floor(Math.random() * keys.length)];
+      const cur = appState.sensors[chosen];
+
+      const nextT = Math.max(25.0, Math.min(34.3, cur.temp + (Math.random() - 0.48) * 1.7 + (29.8 - cur.temp) * 0.16));
+      const nextH = Math.max(43.0, Math.min(72.0, cur.hum + (Math.random() - 0.5) * 2.8 + (57.0 - cur.hum) * 0.12));
+
+      processEdgeTelemetry(chosen, nextT, nextH);
+    }
+
+    function toggleStream() {
+      appState.streaming = !appState.streaming;
+      const btn = document.getElementById('streamToggleBtn');
+      const icon = document.getElementById('streamBtnIcon');
+      const text = document.getElementById('streamBtnText');
+      const pill = document.getElementById('coreStreamPill');
+      const spinner = document.getElementById('dockerSpinner');
+
+      if (appState.streaming) {
+        btn.className = 'inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-[#00F5D4] hover:bg-teal-300 text-slate-950 shadow-[0_0_20px_rgba(0,245,212,0.3)] transition';
+        icon.textContent = '❚❚';
+        text.textContent = 'Pause Stream';
+        pill.textContent = '● ACTIVE';
+        pill.className = 'px-2.5 py-1 rounded-full text-[10px] font-mono font-bold bg-teal-400/15 text-[#00F5D4] border border-teal-400/40';
+        spinner.className.baseVal = 'w-8 h-8 text-sky-400 spin-slow';
+        ['pathL1', 'pathL2', 'pathL3', 'pathR1'].forEach(id => {
+          document.getElementById(id).className.baseVal = 'svg-stream-line';
+        });
+        stepSimulation();
+        appState.streamInterval = setInterval(stepSimulation, 1250);
+      } else {
+        clearInterval(appState.streamInterval);
+        btn.className = 'inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-slate-800 hover:bg-slate-700 text-white border border-slate-600 transition';
+        icon.textContent = '▶';
+        text.textContent = 'Resume Stream';
+        pill.textContent = '❚❚ PAUSED';
+        pill.className = 'px-2.5 py-1 rounded-full text-[10px] font-mono font-bold bg-amber-500/15 text-amber-300 border border-amber-400/40';
+        spinner.className.baseVal = 'w-8 h-8 text-sky-400 spin-slow-paused';
+        ['pathL1', 'pathL2', 'pathL3', 'pathR1'].forEach(id => {
+          document.getElementById(id).className.baseVal = 'svg-stream-paused';
+        });
+      }
+    }
+
+    function triggerSingleSpike(sensorId) {
+      const spikeTemp = Math.max(appState.threshold + 1.5, 36.5) + Math.random() * 4.2;
+      const spikeHum = 74.5 + Math.random() * 11.0;
+      processEdgeTelemetry(sensorId, spikeTemp, spikeHum);
+    }
+
+    function triggerGlobalSpike() {
+      const keys = ['sensor_01', 'sensor_02', 'sensor_03'];
+      const target = appState.filterSensor !== 'ALL'
+        ? appState.filterSensor
+        : keys[Math.floor(Math.random() * keys.length)];
+      triggerSingleSpike(target);
+    }
+
+    function triggerGradualDrift() {
+      const keys = ['sensor_01', 'sensor_02', 'sensor_03'];
+      const target = appState.filterSensor !== 'ALL'
+        ? appState.filterSensor
+        : keys[Math.floor(Math.random() * keys.length)];
+      const driftTemp = appState.threshold - 0.75;
+      const driftHum = 83.0;
+      processEdgeTelemetry(target, driftTemp, driftHum);
+    }
+
+    function resetSystem() {
+      appState.readings = [];
+      appState.incidents = [];
+      appState.wanPacketsSent = 0;
+      appState.driftCount = 0;
+      appState.filterSensor = 'ALL';
+      seedBaselineTelemetry();
+      setSensorFilter('ALL');
+      pushToast('Gateway Reset', 'Local edge telemetry buffer re-initialized.', 'cyan');
+    }
+
+    /**
+     * 7. INTERACTIVE CONTROLS & SYNC SWITCHERS
+     */
+    function onThresholdChange(val) {
+      appState.threshold = parseFloat(val);
+      document.getElementById('thresholdValLabel').textContent = `${appState.threshold.toFixed(1)}°C`;
+      document.getElementById('coreThresholdTag').textContent = `≥ ${appState.threshold.toFixed(1)} °C`;
+      updateChart();
+    }
+
+    function onAiModeChange(val) {
+      appState.aiMode = val;
+      document.getElementById('coreAiBadge').textContent =
+        val === 'hybrid' ? 'Hybrid AI + Z-Score Engine' : `Rule Threshold (≥${appState.threshold.toFixed(1)}°C)`;
+      pushToast(
+        'Edge Inference Switched',
+        val === 'hybrid' ? 'Hybrid AI (Threshold + Z-Score + Heat Index)' : 'Deterministic Threshold Rule Active',
+        'cyan'
+      );
+    }
+
+    function toggleSyncMode() {
+      const btn = document.getElementById('syncModeBtn');
+      const dot = document.getElementById('syncDot');
+      const label = document.getElementById('syncLabel');
+      const cloudBox = document.getElementById('cloudNodeBox');
+      const cloudTag = document.getElementById('cloudStatusTag');
+      const pathR2 = document.getElementById('pathR2');
+
+      if (appState.syncMode === 'offline') {
+        appState.syncMode = 'cloud';
+        btn.className = 'group relative flex items-center gap-2.5 px-3.5 py-1.5 rounded-xl text-xs font-semibold border transition-all duration-300 bg-sky-500/15 border-sky-400/45 text-sky-300 shadow-[0_0_16px_rgba(56,189,248,0.18)]';
+        dot.className = 'w-2 h-2 rounded-full bg-sky-400 animate-pulse';
+        label.textContent = 'Hybrid Cloud Sync (Filtered)';
+        cloudBox.className = 'p-3.5 rounded-xl bg-slate-900/80 border border-sky-400/40 opacity-100 transition-all duration-300 shadow-[0_0_20px_rgba(56,189,248,0.1)]';
+        cloudTag.textContent = 'SYNCING';
+        cloudTag.className = 'px-1.5 py-0.5 rounded text-[9px] font-mono bg-sky-500/20 text-sky-300';
+        pathR2.setAttribute('stroke', 'rgba(56, 189, 248, 0.55)');
+        pathR2.className.baseVal = 'svg-stream-line';
+        pushToast('Hybrid Cloud Sync', 'Forwarding critical alerts & periodic summaries to WAN.', 'cyan');
+      } else {
+        appState.syncMode = 'offline';
+        btn.className = 'group relative flex items-center gap-2.5 px-3.5 py-1.5 rounded-xl text-xs font-semibold border transition-all duration-300 bg-teal-500/15 border-teal-400/40 text-[#00F5D4] shadow-[0_0_16px_rgba(0,245,212,0.14)]';
+        dot.className = 'w-2 h-2 rounded-full bg-[#00F5D4] animate-pulse';
+        label.textContent = 'Offline-First Autonomous';
+        cloudBox.className = 'p-3.5 rounded-xl bg-slate-950/60 border border-slate-800 opacity-55 transition-all duration-300';
+        cloudTag.textContent = 'PAUSED';
+        cloudTag.className = 'px-1.5 py-0.5 rounded text-[9px] font-mono bg-slate-800 text-slate-400';
+        pathR2.setAttribute('stroke', 'rgba(148, 163, 184, 0.25)');
+        pathR2.className.baseVal = 'svg-stream-paused';
+        pushToast('Offline-First Edge Mode', '100% autonomous container processing; zero WAN dependency.', 'cyan');
+      }
+      refreshBandwidthCounters();
+    }
+
+    function toggleAudio() {
+      appState.audioEnabled = !appState.audioEnabled;
+      ['mobAudioOff', 'deskAudioOff'].forEach(id => document.getElementById(id).classList.toggle('hidden', appState.audioEnabled));
+      ['mobAudioOn', 'deskAudioOn'].forEach(id => document.getElementById(id).classList.toggle('hidden', !appState.audioEnabled));
+      if (appState.audioEnabled) {
+        playChime('warn');
+        pushToast('Audio Chime Enabled', 'Acoustic feedback active for thermal anomalies.', 'amber');
+      }
+    }
+
+    function setSensorFilter(sensorId) {
+      appState.filterSensor = sensorId;
+      document.getElementById('pipelineFilterTag').textContent = sensorId === 'ALL' ? 'ALL NODES' : sensorId.toUpperCase();
+
+      ['ALL', 'sensor_01', 'sensor_02', 'sensor_03'].forEach(key => {
+        const pill = document.getElementById(`pill_${key}`);
+        if (pill) {
+          pill.className = key === sensorId
+            ? 'px-2.5 py-1 rounded-lg font-bold bg-[#00F5D4] text-slate-950 transition'
+            : 'px-2.5 py-1 rounded-lg bg-slate-900/90 text-slate-300 border border-slate-700 hover:border-teal-400/50 transition';
+        }
+        if (key !== 'ALL') {
+          const card = document.getElementById(`nodeCard_${key}`);
+          if (card) {
+            if (key === sensorId) {
+              card.classList.add('border-[#00F5D4]', 'shadow-[0_0_20px_rgba(0,245,212,0.18)]');
+            } else {
+              card.classList.remove('border-[#00F5D4]', 'shadow-[0_0_20px_rgba(0,245,212,0.18)]');
+            }
+          }
+        }
+      });
+
+      updateChart();
+      renderTelemetryTable();
+    }
+
+    function switchBottomTab(tab) {
+      const isStream = tab === 'stream';
+      document.getElementById('panelStream').classList.toggle('hidden', !isStream);
+      document.getElementById('panelBlueprint').classList.toggle('hidden', isStream);
+
+      document.getElementById('tabBtnStream').className = isStream
+        ? 'px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-[#00F5D4] text-slate-950 transition'
+        : 'px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-slate-900/90 text-slate-300 border border-slate-700/80 hover:border-teal-400/50 transition';
+
+      document.getElementById('tabBtnBlueprint').className = !isStream
+        ? 'px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-[#00F5D4] text-slate-950 transition'
+        : 'px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-slate-900/90 text-slate-300 border border-slate-700/80 hover:border-teal-400/50 transition';
+    }
+
+    function copySourceCode(preId) {
+      const text = document.getElementById(preId).textContent;
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand('copy');
+        pushToast('Code Copied', 'Blueprint copied to clipboard.', 'cyan');
+      } catch (e) {}
+      document.body.removeChild(ta);
+    }
+
+    function exportCsvReport() {
+      if (!appState.readings.length) return;
+      const header = 'Timestamp,Device_ID,Temperature_C,Humidity_Pct,Heat_Index_C,Z_Score,Edge_Decision,Local_Action,Latency_ms';
+      const rows = appState.readings.map(r =>
+        `"${r.timestamp}",${r.sensor_id},${r.temperature},${r.humidity},${r.heatIndex},${r.zScore},"${r.decision}","${r.action}",${r.latencyMs}`
+      );
+      const blob = new Blob([[header, ...rows].join('\n')], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.setAttribute('download', `edgepulse_os_telemetry_${Date.now()}.csv`);
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      URL.revokeObjectURL(url);
+      pushToast('CSV Exported', `Exported ${appState.readings.length} edge records.`, 'cyan');
+    }
+
+    function acknowledgeIncidents() {
+      appState.incidents = [];
+      document.getElementById('kpiCriticalAlerts').textContent = '0';
+      document.getElementById('incidentCounterBadge').textContent = '0';
+      renderIncidentFeed();
+      pushToast('Incidents Cleared', 'Anomaly event feed acknowledged.', 'cyan');
+    }
+
+    /**
+     * 8. DASHBOARD UI SYNCHRONIZATION
+     */
+    function refreshBandwidthCounters() {
+      const total = appState.readings.length || 1;
+      const savedPct = appState.syncMode === 'offline'
+        ? 100
+        : Math.max(0, Math.round(((total - appState.wanPacketsSent) / total) * 100));
+
+      document.getElementById('syncSavedBadge').textContent = `${savedPct}% WAN Saved`;
+      document.getElementById('kpiWanSavedBadge').textContent = `${savedPct}% BW SAVED`;
+      document.getElementById('cloudPacketStat').textContent = appState.syncMode === 'offline'
+        ? '0 WAN packets sent'
+        : `${appState.wanPacketsSent} / ${total} packets forwarded`;
+    }
+
+    function refreshDashboard(latest) {
+      const list = appState.filterSensor === 'ALL'
+        ? appState.readings
+        : appState.readings.filter(r => r.sensor_id === appState.filterSensor);
+
+      const cur = list[0] || latest;
+      if (cur) {
+        document.getElementById('kpiTempNumber').textContent = cur.temperature.toFixed(1);
+        document.getElementById('kpiHumNumber').textContent = cur.humidity.toFixed(1);
+        document.getElementById('kpiHeatIndexNumber').textContent = `${cur.heatIndex.toFixed(1)}°C`;
+        document.getElementById('kpiTempSource').textContent = `Source: ${cur.sensor_id}`;
+        document.getElementById('kpiLastPulseTime').textContent = `Last packet: ${cur.timestamp.split(' ')[1]}`;
+
+        document.getElementById('coreLatency').textContent = `${cur.latencyMs} ms`;
+        document.getElementById('corePacketCount').textContent = appState.readings.length;
+        document.getElementById('coreLastDecision').textContent = cur.decision;
+
+        const badge = document.getElementById('kpiTempStatusBadge');
+        const deltaEl = document.getElementById('kpiTempDelta');
+        const coreDec = document.getElementById('coreLastDecision');
+
+        if (cur.decision === 'HIGH TEMP ALERT') {
+          badge.textContent = 'HIGH ALERT';
+          badge.className = 'px-2 py-0.5 text-[10px] font-mono font-bold rounded bg-rose-500/20 text-rose-300 border border-rose-500/45';
+          deltaEl.textContent = `+${(cur.temperature - appState.threshold).toFixed(1)}°C Over`;
+          deltaEl.className = 'text-[#FF2A5F] font-bold';
+          coreDec.className = 'text-sm font-bold text-[#FF2A5F] mt-0.5 truncate';
+        } else if (cur.decision === 'DRIFT WARNING') {
+          badge.textContent = 'Z-DRIFT';
+          badge.className = 'px-2 py-0.5 text-[10px] font-mono font-bold rounded bg-amber-500/20 text-amber-300 border border-amber-400/45';
+          deltaEl.textContent = `Z-Score ${cur.zScore}`;
+          deltaEl.className = 'text-amber-400 font-bold';
+          coreDec.className = 'text-sm font-bold text-amber-400 mt-0.5 truncate';
+        } else {
+          badge.textContent = 'NORMAL';
+          badge.className = 'px-2 py-0.5 text-[10px] font-mono font-bold rounded bg-teal-400/15 text-[#00F5D4] border border-teal-400/35';
+          deltaEl.textContent = `${(appState.threshold - cur.temperature).toFixed(1)}°C Margin`;
+          deltaEl.className = 'text-[#00F5D4]';
+          coreDec.className = 'text-sm font-bold text-emerald-400 mt-0.5 truncate';
+        }
+      }
+
+      if (list.length > 0) {
+        const temps = list.map(r => r.temperature);
+        const avg = temps.reduce((a, b) => a + b, 0) / temps.length;
+        const min = Math.min(...temps);
+        const max = Math.max(...temps);
+        document.getElementById('kpiStatAvg').textContent = `${avg.toFixed(1)}°`;
+        document.getElementById('kpiStatMin').textContent = `${min.toFixed(1)}°`;
+        document.getElementById('kpiStatMax').textContent = `${max.toFixed(1)}°`;
+      }
+
+      document.getElementById('kpiTotalReadings').textContent = appState.readings.length;
+      document.getElementById('kpiCriticalAlerts').textContent = appState.incidents.length;
+      document.getElementById('kpiDriftWarnings').textContent = appState.driftCount;
+      document.getElementById('incidentCounterBadge').textContent = appState.incidents.length;
+
+      // Update Layer 1 Sensor Radial Gauges
+      Object.entries(appState.sensors).forEach(([id, s]) => {
+        const pct = Math.max(0, Math.min(1, (s.temp - 20) / 25));
+        const offset = 113 - pct * 113;
+        const ring = document.getElementById(`gaugeRing_${id}`);
+        const text = document.getElementById(`gaugeText_${id}`);
+        const humEl = document.getElementById(`nodeHum_${id}`);
+        const dotEl = document.getElementById(`pulseDot_${id}`);
+
+        const strokeCol = s.status === 'HIGH TEMP ALERT'
+          ? '#FF2A5F'
+          : s.status === 'DRIFT WARNING'
+          ? '#F59E0B'
+          : '#00F5D4';
+
+        ring.setAttribute('stroke-dashoffset', offset.toFixed(1));
+        ring.setAttribute('stroke', strokeCol);
+        text.textContent = `${Math.round(s.temp)}°`;
+        humEl.textContent = `${s.hum.toFixed(1)}%`;
+        dotEl.style.backgroundColor = strokeCol;
+      });
+
+      // Update Docker Container CPU/RAM spark bars
+      const cpuPct = Math.min(95, (3.1 + (appState.streaming ? 2.4 : 0.4) + Math.random() * 1.8));
+      const ramMb = (61.8 + appState.readings.length * 0.05);
+      document.getElementById('cpuVal').textContent = `${cpuPct.toFixed(1)}%`;
+      document.getElementById('cpuBar').style.width = `${Math.round(cpuPct * 4.5)}%`;
+      document.getElementById('ramVal').textContent = `${ramMb.toFixed(1)}MB`;
+      document.getElementById('ramBar').style.width = `${Math.min(92, Math.round((ramMb / 128) * 100))}%`;
+
+      refreshBandwidthCounters();
+      updateChart();
+      renderTelemetryTable();
+      renderIncidentFeed();
+    }
+
+    /**
+     * 9. CHART.JS REAL-TIME GRAPH
+     */
+    function initEdgeChart() {
+      const ctx = document.getElementById('edgeChart').getContext('2d');
+      const gradient = ctx.createLinearGradient(0, 0, 0, 300);
+      gradient.addColorStop(0, 'rgba(0, 245, 212, 0.28)');
+      gradient.addColorStop(1, 'rgba(0, 245, 212, 0.0)');
+
+      chartInstance = new Chart(ctx, {
+        type: 'line',
+        data: {
+          labels: [],
+          datasets: [
+            {
+              label: 'Edge Temperature (°C)',
+              data: [],
+              borderColor: '#00F5D4',
+              backgroundColor: gradient,
+              borderWidth: 2.5,
+              tension: 0.36,
+              fill: true,
+              pointRadius: 4.5,
+              pointHoverRadius: 7,
+              pointBackgroundColor: [],
+              pointBorderColor: '#050811',
+              pointBorderWidth: 1.5
+            },
+            {
+              label: 'Threshold Limit (°C)',
+              data: [],
+              borderColor: '#FF2A5F',
+              borderWidth: 1.8,
+              borderDash: [6, 6],
+              pointRadius: 0,
+              fill: false
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          animation: { duration: 240 },
+          interaction: { mode: 'index', intersect: false },
+          plugins: {
+            legend: {
+              labels: {
+                color: '#CBD5E1',
+                usePointStyle: true,
+                font: { family: "'JetBrains Mono', monospace", size: 11 }
+              }
+            },
+            tooltip: {
+              backgroundColor: 'rgba(5, 8, 17, 0.94)',
+              borderColor: 'rgba(0, 245, 212, 0.35)',
+              borderWidth: 1,
+              titleColor: '#00F5D4',
+              bodyColor: '#F8FAFC',
+              titleFont: { family: "'JetBrains Mono', monospace", size: 11 },
+              bodyFont: { family: "'JetBrains Mono', monospace", size: 11 },
+              padding: 10,
+              cornerRadius: 10
+            }
+          },
+          scales: {
+            x: {
+              grid: { color: 'rgba(148, 163, 184, 0.06)' },
+              ticks: {
+                color: '#64748B',
+                maxRotation: 0,
+                font: { family: "'JetBrains Mono', monospace", size: 10 }
+              }
+            },
+            y: {
+              min: 22,
+              max: 46,
+              grid: { color: 'rgba(148, 163, 184, 0.08)' },
+              ticks: {
+                color: '#94A3B8',
+                callback: (v) => `${v}°C`,
+                font: { family: "'JetBrains Mono', monospace", size: 10 }
+              }
+            }
+          }
+        }
+      });
+    }
+
+    function updateChart() {
+      if (!chartInstance) return;
+      const src = appState.filterSensor === 'ALL'
+        ? appState.readings
+        : appState.readings.filter(r => r.sensor_id === appState.filterSensor);
+
+      const slice = src.slice(0, 24).reverse();
+      chartInstance.data.labels = slice.map(r => `${r.timestamp.split(' ')[1]} (${r.sensor_id.replace('sensor_', 'S')})`);
+      chartInstance.data.datasets[0].data = slice.map(r => r.temperature);
+      chartInstance.data.datasets[0].pointBackgroundColor = slice.map(r =>
+        r.decision === 'HIGH TEMP ALERT' ? '#FF2A5F' : r.decision === 'DRIFT WARNING' ? '#F59E0B' : '#00F5D4'
+      );
+      chartInstance.data.datasets[1].data = slice.map(() => appState.threshold);
+      chartInstance.data.datasets[1].label = `Threshold (${appState.threshold.toFixed(1)}°C)`;
+      chartInstance.update();
+    }
+
+    /**
+     * 10. TELEMETRY TABLE & INCIDENT FEED RENDERERS
+     */
+    function renderTelemetryTable() {
+      const tbody = document.getElementById('telemetryTableBody');
+      const rows = (appState.filterSensor === 'ALL'
+        ? appState.readings
+        : appState.readings.filter(r => r.sensor_id === appState.filterSensor)
+      ).slice(0, 35);
+
+      tbody.innerHTML = rows.map((r, idx) => {
+        const isCrit = r.decision === 'HIGH TEMP ALERT';
+        const isWarn = r.decision === 'DRIFT WARNING';
+        const rowStyle = isCrit
+          ? 'bg-rose-500/10 hover:bg-rose-500/15'
+          : isWarn
+          ? 'bg-amber-500/10 hover:bg-amber-500/15'
+          : 'hover:bg-slate-800/45';
+
+        const pillStyle = isCrit
+          ? 'bg-rose-500/20 text-rose-300 border-rose-500/45'
+          : isWarn
+          ? 'bg-amber-500/20 text-amber-300 border-amber-400/45'
+          : 'bg-teal-400/15 text-[#00F5D4] border-teal-400/35';
+
+        const tempStyle = isCrit ? 'text-[#FF2A5F] font-bold' : isWarn ? 'text-amber-300 font-bold' : 'text-white';
+
+        return `
+          <tr class="${rowStyle} ${idx === 0 ? 'row-enter' : ''} transition">
+            <td class="px-4 py-2.5 text-slate-400 whitespace-nowrap">${r.timestamp}</td>
+            <td class="px-4 py-2.5 font-bold text-sky-300">${r.sensor_id}</td>
+            <td class="px-4 py-2.5 ${tempStyle}">${r.temperature.toFixed(2)} °C</td>
+            <td class="px-4 py-2.5 text-slate-300">${r.humidity.toFixed(1)} %</td>
+            <td class="px-4 py-2.5 text-indigo-300">${r.heatIndex.toFixed(1)} °C</td>
+            <td class="px-4 py-2.5">
+              <span class="px-2 py-0.5 text-[10px] font-bold rounded border ${pillStyle}">${r.decision}</span>
+            </td>
+            <td class="px-4 py-2.5 text-slate-400">${r.action}</td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function renderIncidentFeed() {
+      const container = document.getElementById('incidentFeedContainer');
+      if (!appState.incidents.length) {
+        container.innerHTML = `
+          <div class="p-6 rounded-xl border border-dashed border-slate-700/80 text-center text-xs font-mono text-slate-500">
+            No active thermal anomalies. Edge container nominal.
+          </div>
+        `;
+        return;
+      }
+
+      container.innerHTML = appState.incidents.slice(0, 14).map((inc, idx) => `
+        <div class="p-3 rounded-xl bg-rose-500/10 border border-rose-500/35 ${idx === 0 ? 'row-enter' : ''}">
+          <div class="flex items-center justify-between text-[11px] font-mono mb-1">
+            <span class="font-bold text-[#FF2A5F]">▲ ${inc.sensor_id}</span>
+            <span class="text-slate-400">${inc.timestamp.split(' ')[1]}</span>
+          </div>
+          <div class="text-xs text-white font-semibold">
+            Detected <span class="font-mono text-rose-300">${inc.temperature.toFixed(2)}°C</span> (Limit ≥${appState.threshold.toFixed(1)}°C)
+          </div>
+          <div class="text-[10px] font-mono text-slate-400 mt-1">
+            Humidity ${inc.humidity.toFixed(1)}% • Heat Index ${inc.heatIndex}°C • ${inc.latencyMs}ms
+          </div>
+        </div>
+      `).join('');
+    }
+
+    /**
+     * 11. BOOTSTRAP ON LOAD
+     */
+    window.addEventListener('DOMContentLoaded', () => {
+      initEdgeChart();
+      seedBaselineTelemetry();
+
+      // Start live stream immediately so animations are alive on load
+      appState.streamInterval = setInterval(stepSimulation, 1250);
+
+      // Start container uptime ticker
+      appState.uptimeInterval = setInterval(() => {
+        const elapsed = Math.floor((Date.now() - appState.bootTime) / 1000);
+        const m = String(Math.floor(elapsed / 60)).padStart(2, '0');
+        const s = String(elapsed % 60).padStart(2, '0');
+        document.getElementById('uptimeTicker').textContent = `${m}m ${s}s`;
+      }, 1000);
+    });
+  </script>
+</body>
+</html>
